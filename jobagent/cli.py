@@ -174,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="e.g. greenhouse:stripe or lever:netflix (repeatable)")
     b.add_argument("--remove", action="append", default=[], metavar="SOURCE:SLUG")
     sub.add_parser("notify-test", help="send a test alert to every configured channel")
+    d = sub.add_parser("doctor", help="check this laptop is ready (browser, key, job boards, alerts, scheduler)")
+    d.add_argument("--offline", action="store_true", help="skip the internet checks")
     sub.add_parser("pending", help="finish applications that need you (opens each one for review)")
     sc = sub.add_parser("schedule", help="run the watcher automatically (Task Scheduler / cron / launchd)")
     sc.add_argument("action", choices=["install", "remove", "status"])
@@ -197,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
         logging.basicConfig(level=level, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
     for noisy in ("httpx", "anthropic", "httpcore"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+
+    if args.cmd == "doctor":
+        from . import doctor
+        return doctor.run(args.config, skip_network=args.offline)
 
     from .pipeline import Agent
 

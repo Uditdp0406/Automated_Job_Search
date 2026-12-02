@@ -324,7 +324,7 @@ def _print_submissions() -> None:
         print(f"    fields: {shown}")
 
 
-def run_watch_demo(agent, resume_file, jobs, rng, port, cand, out, server) -> int:
+def run_watch_demo(agent, resume_file, jobs, rng, port, cand, out, server, desktop: bool = False) -> int:
     """Existing jobs are baselined; then new random postings 'open' between checks."""
     from jobagent.cli import _print_status
     from jobagent.notify import Notifier, NotifyConfig
@@ -376,11 +376,12 @@ def run_watch_demo(agent, resume_file, jobs, rng, port, cand, out, server) -> in
     print(f"\n### WATCH MODE  - {len(slugs) * 2} company boards, {len(jobs)} jobs already open")
     print("Check #1 records what is already open (no applications); new postings after that trigger "
           "alert -> score -> tailor -> apply.\n")
-    Watcher(agent, notifier=Notifier(NotifyConfig(console=True, desktop=False))).run(max_cycles=3, sleep=fake_sleep)
+    Watcher(agent, notifier=Notifier(NotifyConfig(console=True, desktop=desktop))).run(max_cycles=3, sleep=fake_sleep)
     print("\n### STATUS")
     _print_status(agent.tracker)
     _print_submissions()
     print(f"\nMock-Claude calls: {agent.llm.calls}")
+    print(f"\nTailored resumes, cover letters and form screenshots: {Path(agent.s.output_dir).resolve()}")
     server.shutdown()
     return 0
 
@@ -392,8 +393,11 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=30)
     ap.add_argument("--out", default="demo_output")
     ap.add_argument("--watch", action="store_true", help="demo watch mode: new jobs open while the agent watches")
+    ap.add_argument("--desktop", action="store_true", help="also show real desktop notifications (watch demo)")
     args = ap.parse_args()
     rng = random.Random(args.seed)
+    from jobagent.laptop import fix_console_encoding
+    fix_console_encoding()  # Windows terminals: never crash on emoji
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     for f in ("data/jobs.db",):
@@ -457,7 +461,7 @@ def main() -> int:
     agent = Agent(settings)
     agent.llm = MockLLM(cand, profile)
     if args.watch:
-        return run_watch_demo(agent, resume_file, jobs, rng, port, cand, out, server)
+        return run_watch_demo(agent, resume_file, jobs, rng, port, cand, out, server, desktop=args.desktop)
 
     print(f"\n### 1. ANALYZE  (resume: {resume_file})")
     _print_profile(agent.analyze(resume_file))

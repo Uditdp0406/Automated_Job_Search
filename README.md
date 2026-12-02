@@ -78,6 +78,7 @@ python -m jobagent status                                     # table of jobs, s
 python -m jobagent tailor "lever:acme/1234-abcd"              # tailored resume + cover letter only
 python -m jobagent apply --limit 5                            # tailor + fill forms for top jobs
 python -m jobagent apply --job "greenhouse:stripe/5551234"    # one specific job
+python -m jobagent doctor                                     # check this laptop is ready
 python -m jobagent watch                                      # alert + apply the moment new jobs open
 python -m jobagent pending                                    # finish the applications that need you
 python -m jobagent schedule install                           # run checks automatically (cron / Task Scheduler)
@@ -236,17 +237,22 @@ call; scoring ≈ 1 small call per job (the profile is prompt-cached across jobs
 ≈ 4 calls (tailor, fact-check, cover letter, form answers). `max_jobs_to_score` and
 `max_applications_per_run` keep spending bounded.
 
-## Try it without an API key (offline demo)
+## Test it on your laptop first (random data, no API key)
 
 ```bash
-python demo/run_demo.py --seed 21          # outputs go to demo_output/
-python demo/run_demo.py --watch --seed 21  # watch mode: new jobs open while the agent is watching
+python -m jobagent doctor                       # checks Python, packages, browser, job-board APIs, alerts, scheduler
+python demo/run_demo.py --watch --desktop       # watch mode with random data + real desktop pop-ups
+python demo/run_demo.py                         # the one-off pipeline: analyze -> search -> score -> tailor -> apply
 ```
 
-Generates a random candidate resume (DOCX) and ~30 random job postings, serves fake Lever and Greenhouse
-application sites locally, and runs the whole pipeline in a headless browser. Claude is replaced by a
-rule-based stand-in, so this tests the plumbing (search, filtering, tracking, tailoring flow, rendering,
-form filling, the safety gate, submission), not the quality of Claude's writing.
+- **`doctor`** costs nothing and applies to nothing. It launches the browser, reads a few live postings
+  from public Greenhouse/Lever boards, checks your API key with a free call (if one is set), and shows one
+  test notification.
+- **The demo** generates a random candidate and random jobs, runs fake Lever/Greenhouse sites on your own
+  laptop, and runs the whole agent against them, including real browser form filling and submission.
+  Claude is replaced by a rule-based stand-in, so no API key is needed and nothing is sent to any real
+  company. Results (tailored resumes, cover letters, form screenshots) go to `demo_output/`; use
+  `--seed N` for different random data.
 
 ## Development
 
@@ -266,6 +272,7 @@ jobagent/
   matcher.py    prefilter + Claude fit scoring
   tailor.py     tailored resume, fact-check, cover letter, DOCX/PDF rendering
   applier.py    Playwright form discovery + Claude form answering + submit
+  doctor.py     `doctor`: readiness checks for this laptop
   schedule.py   `schedule install/remove/status`: Task Scheduler / launchd / cron
   laptop.py     laptop helpers: crash-safe lock, keep-awake, wake detection, .env loading
   watcher.py    watch mode: polling, baseline, alert -> tailor -> apply on new postings
